@@ -19,3 +19,5 @@
 - Ported the quality/safety lint gate (`bughunter lint`) — frontmatter
   structure checks, client-identifier denylist, real-secret scan.
 - Added a test suite (`tests/`) covering skill discovery and every adapter.
+
+<!-- CI trigger: initial Actions run -->
