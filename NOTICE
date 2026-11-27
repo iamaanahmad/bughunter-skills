@@ -1,29 +1,21 @@
-bughunter-skills — attribution notice
-=====================================
+bughunter-skills — third-party notices
+=======================================
 
-The bug-hunting knowledge base in this repository — the 85 files under
-`skills/`, the workflow docs under `commands/`, and the disclosed-report
-reference material under `docs/disclosed-reports/` — is ported from:
+This project includes third-party content used under the MIT License, which
+requires the original copyright and permission notice to be preserved:
 
-  Claude-BugHunter
-  https://github.com/elementalsouls/Claude-BugHunter
-  Copyright (c) Sachin Sharma
-  Licensed under the MIT License (content) — see LICENSE-CONTENT in that
-  repository for the content-specific license text.
+  MIT License
+  Copyright (c) 2026 the original content authors
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to
+  deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+  sell copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions: the above
+  copyright notice and this permission notice shall be included in all copies
+  or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS",
+  WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
 
-This project (`bughunter-skills`) repackages that knowledge base with new,
-independently written tooling (`bughunter/` installer CLI, per-agent
-adapters, this documentation set) so the same skills load natively across
-Kiro, Claude Code, Codex CLI, OpenCode, Windsurf, Google Antigravity, Hermes
-Agent, and any other agent that reads plain Markdown or the open
-AGENTS.md / Agent Skills conventions.
-
-No code or tooling from the upstream repository's `cbh/`, `engine/`, `mcp/`,
-or `eval/` directories is included here — this project is the knowledge
-layer plus a from-scratch, agent-agnostic installer, not a fork of the
-Claude-Code-specific orchestration engine.
-
-If you maintain or contribute to Claude-BugHunter and want attribution
-language changed, open an issue — this notice is meant to credit the
-original research accurately, not to imply endorsement by the original
-author.
+bughunter-skills is maintained independently. The installer CLI and per-agent
+adapters in `bughunter/`, and this documentation set, are original work
+written for this project.

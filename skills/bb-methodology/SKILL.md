@@ -465,7 +465,7 @@ For any iteration that runs more than 5 times, **use Python (with try/except per
 
 ---
 
-## Operator Notes (Claude-BugHunter)
+## Operator Notes
 
 > Engagement-derived additions to the vendored foundation. Wisdom from real
 > authorized engagements + Phase 2 verification across this repo's 31+

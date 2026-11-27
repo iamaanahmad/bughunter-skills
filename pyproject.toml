@@ -10,7 +10,12 @@ readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [{ name = "bughunter-skills contributors" }]
-keywords = ["security", "bug-bounty", "pentest", "agent-skills", "kiro", "claude-code", "codex", "windsurf", "antigravity"]
+keywords = [
+  "security", "bug-bounty", "pentest", "red-team", "agent-skills",
+  "kiro", "claude-code", "codex", "windsurf", "antigravity", "opencode",
+  "agentic-bug-hunter", "bug-bounty-skills", "bug-bounty-agent",
+  "ai-security", "owasp", "vulnerability-research"
+]
 dependencies = []
 
 [project.urls]

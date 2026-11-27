@@ -1,40 +1,43 @@
-# bughunter-skills
+<div align="center">
 
-> One bug-hunting knowledge base, every coding agent. **85 skills** · 16 workflow
-> references · **enterprise + web vulnerability coverage** · a single installer
-> that loads the same content natively into **Kiro, Claude Code, Codex CLI,
-> OpenCode, Windsurf, Google Antigravity, Hermes Agent**, and any other agent
-> that reads plain Markdown or the open [AGENTS.md](https://agents.md) standard.
+# 🐛 bughunter-skills
 
-The knowledge — methodology, payloads, bypass tables, disclosed-report
-patterns, chain templates, severity/triage discipline — is ported from
-[Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter) by
-Sachin Sharma (see [NOTICE](NOTICE) for full attribution) and repackaged
-around a vendor-neutral core so it isn't locked to one agent's plugin format.
+### The Agentic Bug Hunter knowledge pack — one skill source, every AI coding agent
+
+**Bug bounty skills for AI agents.** 85 structured `SKILL.md` files covering web & API
+vulnerability classes, enterprise attack chains, recon/OSINT, and reporting discipline —
+installable natively into **Kiro, Claude Code, Codex CLI, OpenCode, Windsurf, Google
+Antigravity, Hermes Agent**, and any agent that reads plain Markdown or the open
+[AGENTS.md](https://agents.md) standard.
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
+[![CI](https://github.com/iamaanahmad/bughunter-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/iamaanahmad/bughunter-skills/actions/workflows/ci.yml)
+[![Skills](https://img.shields.io/badge/skills-85-blue.svg)](skills/)
+[![Agents supported](https://img.shields.io/badge/agents-7-orange.svg)](#how-each-agent-loads-it)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-ff69b4.svg)](CONTRIBUTING.md)
+
+[Quickstart](#quickstart) · [What's inside](#whats-inside) · [Supported agents](#how-each-agent-loads-it) · [Install guide](INSTALL.md) · [Contributing](CONTRIBUTING.md)
+
+</div>
 
 ---
 
-## Why a separate project
+## Why this exists
 
-The upstream bundle is excellent but Claude-Code-shaped: a plugin manifest,
-Claude-specific slash commands, and an install script pair (bash + PowerShell)
-that treats every other agent as a secondary target. `bughunter-skills` makes
-the opposite trade:
+Most "AI bug bounty" skill bundles are built for one agent and treat everyone
+else as an afterthought. **bughunter-skills** is a **bug bounty agent** toolkit
+built agent-agnostic from the ground up: every skill is plain Markdown with a
+small YAML header, so the same **Claude bug bounty skills**-style content
+loads natively wherever you work — Kiro's steering files, Claude Code's skill
+loader, Codex CLI, OpenCode, Windsurf's rules engine, Google Antigravity, or
+Hermes Agent — generated from one canonical source by a single cross-platform
+installer.
 
-- **One canonical source.** `skills/<name>/SKILL.md` — plain Markdown + YAML
-  frontmatter, the open [Agent Skills](https://docs.claude.com/en/docs/claude-code/skills)
-  format. No per-agent copy is hand-maintained; every agent's version is
-  *generated* from this source by `bughunter/adapters.py`.
-- **One installer, one language.** A small stdlib-only Python CLI
-  (`bughunter install`) replaces the bash/PowerShell script pair and runs
-  identically on Windows, macOS, and Linux.
-- **No agent treated as an afterthought.** Kiro and Windsurf are project-local
-  (steering files / rules directories, not a home-directory drop), so the
-  installer supports a `--target <path>` project install, not just global
-  home-dir installs.
-- **A root `AGENTS.md`.** Agents that follow the open AGENTS.md convention
-  (Codex CLI, Cursor, Jules, Amp, Factory, and others) get usable guidance
-  the moment they open the repo — no install step at all.
+If you're searching for an **agentic bug hunter**, a **Claude bug bounty
+skills** pack, a **bug bounty AI Claude skills** bundle, or general
+**bug bounty skills GitHub** / **bug bounty agent GitHub** resources — this is
+built to be that, minus the single-agent lock-in.
 
 ## What's inside
 
@@ -46,7 +49,10 @@ the opposite trade:
 | Recon & OSINT | 5 | web2-recon, offensive-osint, osint-methodology, recon-scope-triage |
 | Methodology & mindset | 5 | bb-methodology (master orchestrator), redteam-mindset |
 
-Full list: `bughunter list`, or browse `skills/`.
+Each skill is a self-contained `SKILL.md`: attack-surface signals, step-by-step
+hunting methodology, payloads and bypass tables, root-cause analysis, and
+cross-references to the skills it chains with. Browse the full set in
+[`skills/`](skills/), or run `bughunter list` once installed.
 
 ## Scope
 
@@ -56,8 +62,8 @@ recon/OSINT, and reporting — against targets you're authorized to test.
 
 **Out of scope (by design):** internal Active Directory attacks, C2
 frameworks, post-exploitation/lateral movement, AV/EDR evasion, binary
-exploitation. See `skills/redteam-mindset/SKILL.md` and
-`commands/scope.md` for the operating discipline.
+exploitation. See `skills/redteam-mindset/SKILL.md` and `commands/scope.md`
+for the operating discipline.
 
 This is a knowledge base, not an exploit tool — it teaches methodology and
 gives an agent the context to apply it. You are responsible for only using
@@ -106,8 +112,8 @@ each adapter actually writes.
 | **Hermes Agent** | `~/.hermes/skills/<name>/SKILL.md` | Verbatim copy |
 | **Any other agent** | `<project>/bughunter-knowledge/` or `AGENTS.md` | Flat folder of plain Markdown + an index — point the agent's context/RAG config at it, or read `AGENTS.md` at the repo root |
 
-All six generated formats come from the same 85 `skills/*/SKILL.md` files —
-editing a skill once and reinstalling updates every agent.
+All seven generated formats come from the same 85 `skills/*/SKILL.md` files —
+edit a skill once and reinstall to update every agent.
 
 ## CLI reference
 
@@ -127,9 +133,33 @@ bughunter lint [paths...]
 bughunter lint          # structure, frontmatter, client-identifier denylist, secret scan
 ```
 
-Zero errors required before any contribution merges. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Zero errors required before any contribution merges. CI runs this lint plus
+the full test suite plus a live install smoke test across Ubuntu and Windows
+on every push. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Credits
+## FAQ
 
-Knowledge base: [Sachin Sharma](https://www.linkedin.com/in/sachinsharma8080/) via
-[Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter) (MIT). See [NOTICE](NOTICE).
+**Is this an exploit tool?** No. It's a knowledge base — methodology, payload
+patterns, and bypass tables an agent reads before acting. You still need
+authorization to test anything.
+
+**Does it work without the CLI?** Yes — any agent that reads Markdown can be
+pointed straight at `skills/`, or at the root [`AGENTS.md`](AGENTS.md) if it
+follows that convention.
+
+**Can I add my own skills?** Yes — see [CONTRIBUTING.md](CONTRIBUTING.md) for
+the `SKILL.md` structure and the lint rules new skills must pass.
+
+## License
+
+MIT — see [LICENSE](LICENSE) and [NOTICE](NOTICE) for third-party content terms.
+
+---
+
+<div align="center">
+
+**Keywords:** agentic bug hunter · bug bounty skills github · bug bounty agent github ·
+claude bug bounty skills · bug bounty ai claude skills · kiro bug bounty skills ·
+ai bug bounty automation · agent skills security · red team ai agent
+
+</div>

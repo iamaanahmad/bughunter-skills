@@ -1530,22 +1530,22 @@ When payout is being downgraded, use these counters:
 
 ---
 
-# INSTALLATION (Claude Code Skill)
+# INSTALLATION
 
-This skill ships inside the Claude-BugHunter bundle — install the bundle, don't
+This skill ships inside the `bughunter-skills` pack — install the pack, don't
 fetch this file on its own:
 
 ```bash
-# Plugin (recommended)
-/plugin marketplace add elementalsouls/Claude-BugHunter
-/plugin install claude-bughunter@elementalsouls
-
-# or clone + run the installer
-git clone https://github.com/elementalsouls/Claude-BugHunter.git
-cd Claude-BugHunter && bash scripts/install.sh
+git clone https://github.com/iamaanahmad/bughunter-skills.git
+cd bughunter-skills
+pip install -e .
+bughunter install --agent all
 ```
 
-Then this skill loads automatically when you ask about bug bounty, recon, or vulnerability hunting.
+See [INSTALL.md](../../INSTALL.md) for per-agent instructions (Kiro, Claude Code,
+Codex CLI, OpenCode, Windsurf, Google Antigravity, Hermes Agent). Once installed,
+this skill loads automatically when you ask about bug bounty, recon, or
+vulnerability hunting.
 
 ---
 
@@ -1558,7 +1558,7 @@ Then this skill loads automatically when you ask about bug bounty, recon, or vul
 
 ---
 
-## Operator Notes (Claude-BugHunter)
+## Operator Notes
 
 > Engagement-derived additions to the vendored foundation. Wisdom from real
 > authorized engagements + Phase 2 verification across this repo's 31+

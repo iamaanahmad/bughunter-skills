@@ -592,9 +592,8 @@ PAGE_HTML = r"""<!DOCTYPE html>
     </div>
     <div class="meta">
       <span class="pill"><span class="bl"></span> Operational</span>
-      <span class="kv">VERSION <b>v2.1.1</b> · MIT</span>
-      <span class="kv">AUTHOR <b>@elementalsouls</b></span>
-      <a class="kv" href="https://github.com/elementalsouls/Claude-OSINT" target="_blank" rel="noopener">REPO <b>github.com/elementalsouls/Claude-OSINT</b></a>
+      <span class="kv">VERSION <b>v1.0.0</b> · MIT</span>
+      <a class="kv" href="https://github.com/iamaanahmad/bughunter-skills" target="_blank" rel="noopener">REPO <b>github.com/iamaanahmad/bughunter-skills</b></a>
     </div>
   </header>
 

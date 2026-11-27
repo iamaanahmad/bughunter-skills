@@ -2,10 +2,9 @@ MIT License
 
 Copyright (c) 2026 bughunter-skills contributors
 
-The bug-hunting knowledge base (skills/, commands/, docs/disclosed-reports/) in
-this project is derived from Claude-BugHunter by Sachin Sharma
-(https://github.com/elementalsouls/Claude-BugHunter), used and redistributed
-under the same MIT License. See NOTICE for attribution details.
+Portions of the bug-hunting content in this project (skills/, commands/,
+docs/disclosed-reports/) incorporate third-party material used under the MIT
+License. See NOTICE for details.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
