@@ -1,0 +1,29 @@
+bughunter-skills — attribution notice
+=====================================
+
+The bug-hunting knowledge base in this repository — the 85 files under
+`skills/`, the workflow docs under `commands/`, and the disclosed-report
+reference material under `docs/disclosed-reports/` — is ported from:
+
+  Claude-BugHunter
+  https://github.com/elementalsouls/Claude-BugHunter
+  Copyright (c) Sachin Sharma
+  Licensed under the MIT License (content) — see LICENSE-CONTENT in that
+  repository for the content-specific license text.
+
+This project (`bughunter-skills`) repackages that knowledge base with new,
+independently written tooling (`bughunter/` installer CLI, per-agent
+adapters, this documentation set) so the same skills load natively across
+Kiro, Claude Code, Codex CLI, OpenCode, Windsurf, Google Antigravity, Hermes
+Agent, and any other agent that reads plain Markdown or the open
+AGENTS.md / Agent Skills conventions.
+
+No code or tooling from the upstream repository's `cbh/`, `engine/`, `mcp/`,
+or `eval/` directories is included here — this project is the knowledge
+layer plus a from-scratch, agent-agnostic installer, not a fork of the
+Claude-Code-specific orchestration engine.
+
+If you maintain or contribute to Claude-BugHunter and want attribution
+language changed, open an issue — this notice is meant to credit the
+original research accurately, not to imply endorsement by the original
+author.

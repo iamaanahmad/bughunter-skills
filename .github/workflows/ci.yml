@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-and-test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.9", "3.12"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package
+        run: pip install -e .
+      - name: Lint skills
+        run: bughunter lint
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+      - name: Smoke-test every adapter
+        shell: bash
+        run: |
+          set -e
+          tmp=$(mktemp -d)
+          bughunter install --agent kiro --target "$tmp"
+          bughunter install --agent windsurf --target "$tmp"
+          bughunter install --agent generic --target "$tmp"
+          bughunter install --agent claude --dest "$tmp/claude-skills"
+          bughunter install --agent agents --dest "$tmp/agents-skills"
+          bughunter install --agent antigravity --dest "$tmp/antigravity-skills"
+          bughunter install --agent hermes --dest "$tmp/hermes-skills"
+          test "$(ls "$tmp/.kiro/steering" | wc -l)" -gt 80
+          test "$(ls "$tmp/.windsurf/rules" | wc -l)" -gt 80

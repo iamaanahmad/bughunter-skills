@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bughunter-skills"
+version = "1.0.0"
+description = "Universal installer for the bughunter-skills bug-hunting knowledge pack — one skill source, every coding agent"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "bughunter-skills contributors" }]
+keywords = ["security", "bug-bounty", "pentest", "agent-skills", "kiro", "claude-code", "codex", "windsurf", "antigravity"]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/iamaanahmad/bughunter-skills"
+Documentation = "https://github.com/iamaanahmad/bughunter-skills/blob/main/INSTALL.md"
+
+[project.scripts]
+bughunter = "bughunter.cli:main"
+
+[tool.setuptools]
+packages = ["bughunter"]
+
+[tool.setuptools.package-data]
+bughunter = ["*.sha256"]

@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.venv/
+venv/
+.DS_Store
+Thumbs.db
+
+# Local-only denylist override (never committed; see CONTRIBUTING.md)
+bughunter/.identifier-denylist.local
+
+# Generated adapter outputs when tested against this repo itself
+/.kiro/steering/*.md
+/.windsurf/rules/*.md
+/bughunter-knowledge/
