@@ -4,6 +4,7 @@ from pathlib import Path, PurePosixPath
 import hashlib
 import json
 import os
+import sys
 import tempfile
 
 MANIFEST='.bughunter-skills.json'
@@ -19,7 +20,12 @@ def checked_path(root: Path, rel: str) -> Path:
     # No symlink components, including the root and its existing ancestors.
     p=root.joinpath(*pp.parts)
     for q in (p,*p.parents):
-        if q.is_symlink():raise ValueError(f'Symlink not permitted: {q}')
+        if q.is_symlink():
+            # macOS exposes system-owned fixed aliases /var and /tmp. Accept only
+            # these exact aliases when their target is the expected /private path.
+            system_alias = (sys.platform=='darwin' and str(q) in ('/var','/tmp') and q.resolve()==Path('/private'+str(q)))
+            if not system_alias:raise ValueError(f'Symlink not permitted: {q}')
+        if getattr(q,'is_junction',lambda:False)():raise ValueError(f'Junction not permitted: {q}')
         if q!=p and q.exists() and not q.is_dir():raise ValueError(f'Parent is not a directory: {q}')
     return p
 
