@@ -1,210 +1,68 @@
-"""adapters.py — turn canonical Skill objects into each agent's native format.
-
-Each adapter is pure: (skills, dest_dir) -> files written. No adapter mutates
-the canonical skills/ tree. Where a harness has a hard constraint (Codex's
-1024-char description limit, Windsurf's per-rule char cap) the adapter adjusts
-its OWN copy only.
-"""
+"""Render agent-specific installation files into a staging directory only."""
 from __future__ import annotations
-
-import os
-import shutil
-import textwrap
-
+from pathlib import Path
+import json
+import yaml
 from .skillset import Skill
 
-CODEX_DESC_LIMIT = 1024
-WINDSURF_RULE_CHAR_LIMIT = 6000  # soft safety margin under Windsurf's per-file cap
+CODEX_DESC_LIMIT=1024
+WINDSURF_RULE_CHAR_LIMIT=6000
+SAFETY=('Authorized security review only. Confirm written scope and permission before sending any traffic. '
+        'Default to local/read-only review; seek explicit approval for active checks. Stop on scope uncertainty; '
+        'do not collect credentials or personal data. Report only redacted evidence. This instruction is not a sandbox.')
 
 
-# --------------------------------------------------------------------------
-# Shared helpers
-# --------------------------------------------------------------------------
-
-def _write(path: str, content: str) -> None:
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(content)
-
-
-def _truncate(text: str, limit: int) -> str:
-    if len(text) <= limit:
-        return text
-    cut = text[: limit - 1].rsplit(" ", 1)[0].rstrip(" ,;:-")
-    return cut + "…"
+def _write(path, content):
+    p=Path(path);p.parent.mkdir(parents=True,exist_ok=True);p.write_text(content,encoding='utf-8',newline='\n')
 
 
 def render_skill_md(skill: Skill) -> str:
-    """Re-serialize a Skill back to a plain SKILL.md (used by passthrough copies)."""
-    lines = ["---", f"name: {skill.name}", f"description: {skill.description}"]
-    if skill.sources:
-        lines.append(f"sources: {skill.sources}")
-    if skill.report_count is not None:
-        lines.append(f"report_count: {skill.report_count}")
-    for k, v in skill.extra.items():
-        lines.append(f"{k}: {v}")
-    lines.append("---")
-    lines.append("")
-    lines.append(skill.body)
-    return "\n".join(lines) + "\n"
+    fm={'name':skill.name,'description':skill.description,'license':'MIT' if skill.name=='authorized-review-plan' else 'See BUGHUNTER-NOTICE.txt for applicable terms'}
+    metadata={}
+    if skill.sources:metadata['sources']=skill.sources
+    if skill.report_count is not None:metadata['report_count']=str(skill.report_count)
+    for k,v in skill.extra.items():
+        metadata[k]=v if isinstance(v,str) else json.dumps(v,ensure_ascii=False,sort_keys=True)
+    if metadata:fm['metadata']=metadata
+    return '---\n'+yaml.safe_dump(fm,allow_unicode=True,sort_keys=False,width=4096)+'---\n\n'+'> '+SAFETY+'\n\n'+skill.body+'\n'
 
 
-# --------------------------------------------------------------------------
-# Claude Code / OpenCode / Codex CLI — native SKILL.md loaders
-# --------------------------------------------------------------------------
-
-def install_claude_code(skills, skills_src_dir: str, dest: str) -> int:
-    """Claude Code reads ~/.claude/skills/<name>/SKILL.md verbatim."""
-    count = 0
-    for skill in skills:
-        src_dir = os.path.dirname(skill.path)
-        out_dir = os.path.join(dest, skill.dir_name)
-        if os.path.isdir(out_dir):
-            shutil.rmtree(out_dir)
-        shutil.copytree(src_dir, out_dir)
-        count += 1
-    return count
+def _copy_resources(source, dest):
+    source=Path(source);dest=Path(dest)
+    for p in source.rglob('*'):
+        if p.is_symlink():raise ValueError(f'Symlinked resource is not supported: {p.name}')
+        if not p.is_file() or p.name=='SKILL.md':continue
+        rel=p.relative_to(source);out=dest/rel;out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes(p.read_bytes())
 
 
-def install_agents_skills(skills, dest: str, truncate_for_codex: bool = True) -> int:
-    """Codex CLI + OpenCode shared path (~/.agents/skills/). Codex hard-rejects
-    descriptions > 1024 chars, so this copy truncates — ~/.claude keeps full text."""
-    count = 0
-    for skill in skills:
-        desc = _truncate(skill.description, CODEX_DESC_LIMIT) if truncate_for_codex else skill.description
-        out = Skill(skill.name, desc, skill.sources, skill.report_count, skill.body, skill.path, dict(skill.extra))
-        _write(os.path.join(dest, skill.dir_name, "SKILL.md"), render_skill_md(out))
-        count += 1
-    return count
+def _native(skills,dest):
+    for s in skills:
+        p=Path(dest)/s.dir_name
+        _write(p/'SKILL.md',render_skill_md(s))
+        _copy_resources(Path(s.path).parent,p)
+    return len(skills)
 
 
-def install_antigravity(skills, dest: str) -> int:
-    """Google Antigravity reads ~/.gemini/config/skills/<name>/SKILL.md."""
-    count = 0
-    for skill in skills:
-        _write(os.path.join(dest, skill.dir_name, "SKILL.md"), render_skill_md(skill))
-        count += 1
-    return count
+def install_claude_code(skills,skills_src_dir,dest):return _native(skills,dest)
+def install_agents_skills(skills,dest,truncate_for_codex=True):return _native(skills,dest)
+def install_antigravity(skills,dest):return _native(skills,dest)
+def install_hermes(skills,dest):return _native(skills,dest)
+def install_kiro(skills,dest):
+    # Native Kiro skills, not large always-on steering files.
+    return _native(skills,dest)
+
+def write_kiro_index(skills,dest):
+    # Kept as a compatibility helper for legacy callers; the CLI uses native skills.
+    _write(Path(dest)/'bughunter-catalog.md','# Bughunter skills catalog\n\n'+ '\n'.join('- '+s.name for s in skills)+'\n')
 
 
-def install_hermes(skills, dest: str) -> int:
-    """Hermes Agent reads ~/.hermes/skills/<name>/SKILL.md."""
-    count = 0
-    for skill in skills:
-        _write(os.path.join(dest, skill.dir_name, "SKILL.md"), render_skill_md(skill))
-        count += 1
-    return count
+def install_windsurf(skills,dest):
+    # Use native skill folders rather than truncating a rule mid-instruction.
+    return _native(skills,dest)
 
 
-# --------------------------------------------------------------------------
-# Kiro — project-local steering files, auto-included by description match
-# --------------------------------------------------------------------------
-
-def install_kiro(skills, dest: str) -> int:
-    """Kiro steering files live at <workspace>/.kiro/steering/*.md. We emit one
-    file per skill with `inclusion: auto` so Kiro loads it on demand via its
-    disclose_context mechanism, matched against the `description` field — the
-    same trigger text Claude Code uses, just expressed in Kiro's own frontmatter
-    schema (name/description under inclusion: auto)."""
-    count = 0
-    for skill in skills:
-        fm = [
-            "---",
-            f"inclusion: auto",
-            f"name: {skill.name}",
-            f'description: "{skill.description.replace(chr(34), chr(39))}"',
-            "---",
-            "",
-            f"# {skill.name}",
-            "",
-            skill.body,
-        ]
-        _write(os.path.join(dest, f"{skill.dir_name}.md"), "\n".join(fm) + "\n")
-        count += 1
-    return count
-
-
-def write_kiro_index(skills, dest: str) -> None:
-    """A single always-on steering file listing every skill so Kiro (and the
-    user) can see the catalog without loading every skill's full body."""
-    lines = [
-        "---",
-        "inclusion: always",
-        "---",
-        "",
-        "# bughunter-skills catalog",
-        "",
-        "This workspace has the bughunter-skills knowledge pack installed.",
-        "Each skill below loads automatically (via disclose_context) when its",
-        "description matches the current task — do not load a skill that is",
-        "already in context, and do not guess at a skill's content before",
-        "activating it.",
-        "",
-        "| Skill | Trigger (description) |",
-        "|---|---|",
-    ]
-    for skill in skills:
-        desc = skill.description.replace("|", "\\|").replace("\n", " ")
-        lines.append(f"| `{skill.name}` | {desc[:160]} |")
-    _write(os.path.join(dest, "bughunter-catalog.md"), "\n".join(lines) + "\n")
-
-
-# --------------------------------------------------------------------------
-# Windsurf — .windsurf/rules/*.md, Model Decision activation, char-capped
-# --------------------------------------------------------------------------
-
-def install_windsurf(skills, dest: str) -> int:
-    """Windsurf rules use activation mode 'Model Decision' driven by a
-    plain-English note plus a hard per-file character budget. Long skills are
-    kept intact when possible; if a skill body exceeds the budget we keep the
-    high-signal sections (everything up to '## Chains & Compositions' / '##
-    Related Skills') and note the full file's location for manual follow-up."""
-    count = 0
-    for skill in skills:
-        header = (
-            "---\n"
-            f"trigger: model_decision\n"
-            f"description: {skill.description}\n"
-            "---\n\n"
-        )
-        body = skill.body
-        budget = WINDSURF_RULE_CHAR_LIMIT - len(header)
-        if len(body) > budget:
-            body = body[:budget].rsplit("\n", 1)[0]
-            body += (
-                "\n\n> Truncated to fit Windsurf's rule-file size limit. Full "
-                f"skill: skills/{skill.dir_name}/SKILL.md in the bughunter-skills repo."
-            )
-        _write(os.path.join(dest, f"{skill.dir_name}.md"), header + body + "\n")
-        count += 1
-    return count
-
-
-# --------------------------------------------------------------------------
-# Generic / "other agents" — AGENTS.md-compatible flat knowledge pack
-# --------------------------------------------------------------------------
-
-def install_generic(skills, dest: str) -> int:
-    """Any agent that reads plain files (or is pointed at a path by the user)
-    can use this: an unmodified copy of skills/ plus an index. No proprietary
-    frontmatter schema assumed — just directories of Markdown."""
-    skills_out = os.path.join(dest, "skills")
-    os.makedirs(skills_out, exist_ok=True)
-    count = 0
-    for skill in skills:
-        _write(os.path.join(skills_out, skill.dir_name, "SKILL.md"), render_skill_md(skill))
-        count += 1
-    index_lines = [
-        "# bughunter-skills — generic knowledge pack",
-        "",
-        "Point your agent's context/system-prompt/RAG config at this folder, or",
-        "paste the relevant skills/<name>/SKILL.md into the chat when working on",
-        "that vulnerability class. Each file is self-contained Markdown.",
-        "",
-        "## Catalog",
-        "",
-    ]
-    for skill in skills:
-        index_lines.append(f"- **{skill.name}** — {skill.description}")
-    _write(os.path.join(dest, "INDEX.md"), "\n".join(index_lines) + "\n")
+def install_generic(skills,dest):
+    out=Path(dest)
+    count=_native(skills,out/'skills')
+    _write(out/'INDEX.md','# Bughunter skills\n\n'+SAFETY+'\n\n'+'\n'.join(f'- [{s.name}](skills/{s.dir_name}/SKILL.md)' for s in skills)+'\n')
     return count

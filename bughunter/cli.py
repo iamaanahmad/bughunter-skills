@@ -1,152 +1,148 @@
-"""cli.py — `bughunter install` entry point.
-
-One cross-platform command (Windows/macOS/Linux, stdlib only) that installs
-the bughunter-skills knowledge pack into any supported agent's native
-loading path. Replaces a bash+pwsh script pair with a single tool.
-"""
+"""Portable, project-scoped installer for reviewed security knowledge files."""
 from __future__ import annotations
-
 import argparse
-import os
+import json
+from pathlib import Path
 import sys
+import tempfile
+from . import adapters, managed, __version__
+from .skillset import discover_skills,default_skills_dir
 
-from . import adapters
-from .skillset import discover_skills
-
-def _configure_utf8_stdio() -> None:
-    """Windows consoles default stdout/stderr to the system code page (cp1252),
-    which crashes on the arrow/check/em-dash glyphs some skill descriptions and
-    this CLI's own output use. Force UTF-8 so `bughunter list`/`install` never
-    dies mid-run on a non-ASCII character."""
-    for _stream in (sys.stdout, sys.stderr):
-        try:
-            _stream.reconfigure(encoding="utf-8")
-        except (AttributeError, ValueError):
-            pass
+AGENTS={'claude':'.claude/skills','agents':'.agents/skills','kiro':'.kiro/skills','windsurf':'.windsurf/skills','antigravity':'.agents/skills','hermes':'.hermes/skills','generic':'bughunter-knowledge'}
+GLOBAL={'claude':'.claude/skills','agents':'.agents/skills','kiro':'.kiro/skills','windsurf':'.codeium/windsurf/skills','antigravity':'.gemini/config/skills','hermes':'.hermes/skills'}
+REVIEW={'authorized-review-plan','recon-scope-triage','evidence-hygiene','report-writing','triage-validation','bugcrowd-reporting'}
 
 
-_configure_utf8_stdio()
+def resolve_dir(args):return Path(args.skills_dir) if getattr(args,'skills_dir',None) else default_skills_dir()
 
-HOME = os.path.expanduser("~")
-
-AGENT_HOME_PATHS = {
-    "claude": os.path.join(HOME, ".claude", "skills"),
-    "agents": os.path.join(HOME, ".agents", "skills"),   # Codex CLI + OpenCode
-    "antigravity": os.path.join(HOME, ".gemini", "config", "skills"),
-    "hermes": os.path.join(HOME, ".hermes", "skills"),
-}
-
-ALL_AGENTS = ["claude", "agents", "antigravity", "hermes", "kiro", "windsurf", "generic"]
-
-
-def _repo_root() -> str:
-    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+def choose(args):
+    skills=discover_skills(str(resolve_dir(args)))
+    if getattr(args,'skill',None):
+        selected=set(args.skill);missing=selected-{s.name for s in skills}
+        if missing:raise ValueError('Unknown skills: '+', '.join(sorted(missing)))
+        skills=[s for s in skills if s.name in selected]
+    elif getattr(args,'profile','review')=='review':skills=[s for s in skills if s.name in REVIEW]
+    if not skills:raise ValueError('No matching skills in source directory')
+    return skills
 
 
-def _resolve_skills_dir(args) -> str:
-    return args.skills_dir or os.path.join(_repo_root(), "skills")
+def destinations(args):
+    agents=list(AGENTS) if args.agent=='all' else [args.agent];result={}
+    if args.dest and len(agents)!=1:raise ValueError('--dest requires one agent; use --target for all')
+    if args.dest and args.global_install:raise ValueError('--dest and --global are mutually exclusive')
+    for agent in agents:
+        if agent=='hermes' and not args.global_install and not args.dest:
+            # Hermes global is intentionally opt-in; project discovery varies by version.
+            if args.agent=='all':continue
+            raise ValueError('Hermes requires an explicit --dest or --global (check configured skill directory).')
+        if agent=='windsurf' and args.global_install:
+            if args.agent=='all':continue
+            raise ValueError('Use --dest with the skill directory your Windsurf version documents.')
+        if args.global_install and agent=='generic':continue
+        root=Path.home() if args.global_install else Path(args.target or '.')
+        dest=Path(args.dest).expanduser() if args.dest else root/(GLOBAL[agent] if args.global_install else AGENTS[agent])
+        dest=dest.absolute()
+        result.setdefault(dest,agent)
+    if not result:raise ValueError('No eligible destinations')
+    return result
 
 
-def cmd_install(args) -> int:
-    skills_dir = _resolve_skills_dir(args)
-    if not os.path.isdir(skills_dir):
-        print(f"error: skills dir not found: {skills_dir}", file=sys.stderr)
-        return 2
-    skills = discover_skills(skills_dir)
-    if not skills:
-        print(f"error: no skills found under {skills_dir}", file=sys.stderr)
-        return 2
+def add_notices(stage:Path,source:Path):
+    # Custom sources must carry their own provenance; never silently label them.
+    base=source.parent
+    if not (base/'NOTICE').is_file():raise ValueError('Source distribution needs an accompanying NOTICE file')
+    for name in ['NOTICE','LICENSE','LICENSE-CONTENT','LICENSE-UPSTREAM-MIT']:
+        p=base/name
+        if p.is_file():
+            if p.is_symlink():raise ValueError('Symlinked notice is not permitted')
+            (stage/('BUGHUNTER-'+name+'.txt')).write_bytes(p.read_bytes())
+    provenance=base/'docs/PROVENANCE.md'
+    if provenance.is_file() and not provenance.is_symlink():(stage/'BUGHUNTER-PROVENANCE.txt').write_bytes(provenance.read_bytes())
 
-    agent = args.agent
-    targets = ALL_AGENTS if agent == "all" else [agent]
-    project_root = os.path.abspath(args.target) if args.target else os.getcwd()
 
-    print(f"bughunter install — {len(skills)} skills from {skills_dir}\n")
-
-    installed = []
-    for a in targets:
-        if a == "claude":
-            dest = args.dest or AGENT_HOME_PATHS["claude"]
-            n = adapters.install_claude_code(skills, skills_dir, dest)
-            installed.append((f"Claude Code ({dest})", n))
-        elif a == "agents":
-            dest = args.dest or AGENT_HOME_PATHS["agents"]
-            n = adapters.install_agents_skills(skills, dest, truncate_for_codex=not args.no_truncate)
-            installed.append((f"Codex CLI / OpenCode ({dest})", n))
-        elif a == "antigravity":
-            dest = args.dest or AGENT_HOME_PATHS["antigravity"]
-            n = adapters.install_antigravity(skills, dest)
-            installed.append((f"Google Antigravity ({dest})", n))
-        elif a == "hermes":
-            dest = args.dest or AGENT_HOME_PATHS["hermes"]
-            n = adapters.install_hermes(skills, dest)
-            installed.append((f"Hermes Agent ({dest})", n))
-        elif a == "kiro":
-            dest = args.dest or os.path.join(project_root, ".kiro", "steering")
-            n = adapters.install_kiro(skills, dest)
-            adapters.write_kiro_index(skills, dest)
-            installed.append((f"Kiro ({dest})", n))
-        elif a == "windsurf":
-            dest = args.dest or os.path.join(project_root, ".windsurf", "rules")
-            n = adapters.install_windsurf(skills, dest)
-            installed.append((f"Windsurf ({dest})", n))
-        elif a == "generic":
-            dest = args.dest or os.path.join(project_root, "bughunter-knowledge")
-            n = adapters.install_generic(skills, dest)
-            installed.append((f"Generic / other agents ({dest})", n))
-        else:
-            print(f"warning: unknown agent '{a}' — skipping", file=sys.stderr)
-
-    for label, n in installed:
-        print(f"  \u2713 {label}: {n} skills")
-    print("\nDone. See INSTALL.md for per-agent verification steps.")
+def install(args):
+    skills=choose(args);destinations_map=destinations(args)
+    with tempfile.TemporaryDirectory(prefix='bughunter-plan-') as t:
+        planned=[]
+        for i,(dest,agent) in enumerate(destinations_map.items()):
+            stage=Path(t)/str(i);stage.mkdir()
+            if agent=='generic':adapters.install_generic(skills,str(stage))
+            else:adapters._native(skills,str(stage))
+            add_notices(stage,resolve_dir(args));files=managed.stage_files(stage)
+            prev,actions=managed.plan(dest,files);planned.append((dest,files,prev,actions))
+        for dest,files,prev,actions in planned:
+            if not args.dry_run:managed.apply(dest,files,prev,actions)
+            counts={a:sum(1 for x,_ in actions if x==a) for a in ('create','update','unchanged')}
+            print(f'{"Plan" if args.dry_run else "Installed"}: {dest} | {len(skills)} skills | {counts}')
     return 0
 
 
-def cmd_list(args) -> int:
-    skills_dir = _resolve_skills_dir(args)
-    skills = discover_skills(skills_dir)
-    for s in skills:
-        print(f"{s.name}\t{s.description[:100]}")
-    print(f"\n{len(skills)} skills total.", file=sys.stderr)
+def list_skills(args):
+    skills=discover_skills(str(resolve_dir(args)))
+    selected=[s for s in skills if not args.search or args.search.casefold() in (s.name+' '+s.description).casefold()]
+    if args.json:print(json.dumps([{'name':s.name,'description':s.description,'profile':'review' if s.name in REVIEW else 'reference'} for s in selected],ensure_ascii=False,indent=2))
+    else:
+        for s in selected: print(f'{s.name}\t{s.description[:110]}')
+        print(f'{len(selected)} of {len(skills)} skills')
     return 0
 
 
-def cmd_lint(args) -> int:
+def doctor(args):
+    failed=False
+    for dest in destinations(args):
+        previous=managed.load_manifest(dest)
+        if not previous:
+            print(f'No managed installation: {dest}'); failed=True; continue
+        bad=[]
+        for rel,h in sorted(previous.items()):
+            p=managed.checked_path(dest,rel)
+            if not p.is_file() or managed.digest(p.read_bytes())!=h:bad.append(rel)
+        print(f'{dest}: {len(previous)-len(bad)}/{len(previous)} files verified; {len(bad)} missing or modified')
+        for rel in bad:print('  needs review:',rel)
+        failed|=bool(bad)
+    return int(failed)
+
+
+def remove(args):
+    for dest in destinations(args):
+        removed,kept=managed.uninstall(dest,args.dry_run)
+        print(f'{"Would remove" if args.dry_run else "Removed"} {len(removed)} managed files from {dest}; preserved {len(kept)} changed files')
+    return 0
+
+
+def lint(args):
     from . import lint_skills
-    return lint_skills.main(args.paths)
+    paths=args.paths or [str(p.parent) for p in resolve_dir(args).glob('*/SKILL.md')]
+    if not paths:raise ValueError('No skill files to lint')
+    return lint_skills.main(paths)
 
 
-def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="bughunter", description="Install bughunter-skills into any coding agent.")
-    sub = p.add_subparsers(dest="command", required=True)
+def target_options(p):
+    p.add_argument('--agent',choices=[*AGENTS,'all'],required=True)
+    p.add_argument('--target',help='Project root (default current directory)')
+    p.add_argument('--dest',help='Explicit destination for one agent')
+    p.add_argument('--global',dest='global_install',action='store_true',help='Explicitly opt in to a personal/global destination')
+    p.add_argument('--dry-run',action='store_true',help='Preview changes without writing files')
 
-    pi = sub.add_parser("install", help="Install the skill pack into one or more agents")
-    pi.add_argument(
-        "--agent", choices=ALL_AGENTS + ["all"], default="all",
-        help="Which agent to install for (default: all)",
-    )
-    pi.add_argument("--target", help="Project root for project-scoped agents (Kiro, Windsurf, generic). Default: cwd")
-    pi.add_argument("--dest", help="Override the destination directory explicitly")
-    pi.add_argument("--skills-dir", help="Override the source skills/ directory")
-    pi.add_argument("--no-truncate", action="store_true", help="Keep full descriptions in the Codex/OpenCode copy (may break strict Codex parsing)")
-    pi.set_defaults(func=cmd_install)
 
-    pl = sub.add_parser("list", help="List all skills and their trigger descriptions")
-    pl.add_argument("--skills-dir", help="Override the source skills/ directory")
-    pl.set_defaults(func=cmd_list)
-
-    pln = sub.add_parser("lint", help="Run the quality/safety lint gate over skills/")
-    pln.add_argument("paths", nargs="*", help="Specific skill dirs to lint (default: all)")
-    pln.set_defaults(func=cmd_lint)
-
+def build_parser():
+    p=argparse.ArgumentParser(prog='bughunter',description='Manage security-review skill files without executing them.')
+    p.add_argument('--version',action='version',version=__version__)
+    sub=p.add_subparsers(dest='command',required=True)
+    pi=sub.add_parser('install');target_options(pi);pi.add_argument('--skills-dir');pi.add_argument('--profile',choices=['review','full'],default='review',help='Review is default; full is explicit opt-in');pi.add_argument('--skill',action='append',help='Explicitly select a skill (repeatable)');pi.set_defaults(func=install)
+    pl=sub.add_parser('list');pl.add_argument('--skills-dir');pl.add_argument('--search');pl.add_argument('--json',action='store_true');pl.set_defaults(func=list_skills)
+    pu=sub.add_parser('uninstall');target_options(pu);pu.set_defaults(func=remove)
+    pd=sub.add_parser('doctor');target_options(pd);pd.set_defaults(func=doctor)
+    pn=sub.add_parser('lint');pn.add_argument('paths',nargs='*');pn.add_argument('--skills-dir');pn.set_defaults(func=lint)
     return p
 
 
-def main(argv=None) -> int:
-    args = build_parser().parse_args(argv)
-    return args.func(args)
+def main(argv=None):
+    for out in (sys.stdout,sys.stderr):
+        try:out.reconfigure(encoding='utf-8')
+        except (AttributeError,ValueError):pass
+    args=build_parser().parse_args(argv)
+    try:return args.func(args)
+    except (OSError,ValueError,TypeError) as exc:print(f'error: {exc}',file=sys.stderr);return 2
 
-
-if __name__ == "__main__":
-    sys.exit(main())
+if __name__=='__main__':sys.exit(main())

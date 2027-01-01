@@ -34,7 +34,8 @@ import re
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKILLS_DIR = os.path.join(REPO, "skills")
+from .skillset import default_skills_dir
+SKILLS_DIR = str(default_skills_dir())
 SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))  # this file's own dir (bughunter/)
 
 NAME_RE = re.compile(r"^[a-z0-9-]+$")

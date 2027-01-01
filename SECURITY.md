@@ -1,23 +1,13 @@
-# Security Policy
+# Security policy
 
-## Reporting a vulnerability in this repo's tooling
+Report installer or repository vulnerabilities privately through GitHub Security Advisories if available. Avoid public issues containing secrets, customer records, or exploit details. For ordinary compatibility problems, use the issue template.
 
-This is a knowledge base plus a small installer CLI (`bughunter/`). If you
-find a security issue in the installer itself (e.g. path traversal when
-writing adapter output, unsafe handling of `--dest`), open a private security
-advisory on this repository rather than a public issue.
+## Authorized use only
 
-## Scope of the knowledge base
+The installer distributes reference and review documents, not an enforcement engine. Begin with local, read-only review of an owned repository or explicitly authorized environment. Do not contact external targets, execute active tests, disclose credentials, or retrieve personal records without specific permission; stop if scope is unclear. Never treat model output as evidence of a confirmed vulnerability. Confirm and redact findings before sharing them.
 
-`skills/` documents real vulnerability classes, payloads, and bypass
-techniques for **authorized** bug bounty, pentest, and red-team work. It is
-not itself an exploit or scanning tool — it contains no automated attack
-code that runs against third-party infrastructure. Responsible use is the
-operator's responsibility; see the Scope section in `README.md` and
-`skills/redteam-mindset/SKILL.md`.
+The default profile focuses on scope, evidence, and reporting. Existing third-party material includes higher-risk security topics and supporting scripts: inspect the source and actual client permissions before opting in. Installing does not execute scripts. The safety preface is a reminder, not a sandbox: configure the host's network, tool and approval restrictions separately.
 
-## No real client data
+## Installer boundaries
 
-Contributions must never include real client names, engagement codenames, or
-target identifiers. See `CONTRIBUTING.md` and `bughunter lint`'s
-client-identifier denylist check.
+Project-local by default, no shell execution of skills, no automatic credential handling. File hashes protect ordinary updates and removals. Unmanaged collisions and symlinks are refused. Concurrent edits and malicious changes to both files and the manifest are outside the integrity model.

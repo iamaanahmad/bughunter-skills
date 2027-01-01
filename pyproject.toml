@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bughunter-skills"
-version = "1.0.0"
+version = "1.1.0"
 description = "Universal installer for the bughunter-skills bug-hunting knowledge pack — one skill source, every coding agent"
 readme = "README.md"
-requires-python = ">=3.9"
-license = { text = "MIT" }
+requires-python = ">=3.10"
+license = { text = "MIT AND CC-BY-4.0; see NOTICE for third-party terms" }
 authors = [{ name = "bughunter-skills contributors" }]
 keywords = [
   "security", "bug-bounty", "pentest", "red-team", "agent-skills",
@@ -16,7 +16,7 @@ keywords = [
   "agentic-bug-hunter", "bug-bounty-skills", "bug-bounty-agent",
   "ai-security", "owasp", "vulnerability-research"
 ]
-dependencies = []
+dependencies = ["PyYAML>=6.0,<7"]
 
 [project.urls]
 Homepage = "https://github.com/iamaanahmad/bughunter-skills"
@@ -26,7 +26,11 @@ Documentation = "https://github.com/iamaanahmad/bughunter-skills/blob/main/INSTA
 bughunter = "bughunter.cli:main"
 
 [tool.setuptools]
-packages = ["bughunter"]
+packages = ["bughunter", "bughunter_skill_data"]
+
+[tool.setuptools.package-dir]
+bughunter_skill_data = "."
 
 [tool.setuptools.package-data]
-bughunter = ["*.sha256"]
+bughunter = [".identifier-denylist.sha256"]
+bughunter_skill_data = ["skills/*/SKILL.md", "skills/*/*", "skills/*/**/*", "NOTICE", "LICENSE", "LICENSE-CONTENT", "LICENSE-UPSTREAM-MIT", "docs/PROVENANCE.md"]

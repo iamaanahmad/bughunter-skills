@@ -1,127 +1,42 @@
-# Install guide
+# Installation and lifecycle
 
-## Prerequisites
+Install with Python 3.10+ (`python -m pip install .`). No agent credentials or service accounts are necessary. The CLI manages files only; it does not execute agent instructions or perform scans. The YAML dependency is PyYAML.
 
-- Python 3.9+ (the installer is stdlib-only — no pip dependencies required to run it)
-- `pip install -e .` from the repo root, or run it unpackaged: `python -m bughunter.cli ...`
+## Project defaults
 
-## One command, all agents
+| Agent identifier | Project directory |
+| --- | --- |
+| `agents` | `.agents/skills` (Codex CLI and OpenCode) |
+| `claude` | `.claude/skills` |
+| `kiro` | `.kiro/skills` (native Agent Skills) |
+| `windsurf` | `.windsurf/skills` (legacy compatible native layout; verify version) |
+| `antigravity` | `.agents/skills` |
+| `generic` | `bughunter-knowledge` |
+| `hermes` | Supply an explicit configured `--dest` or opt in to `--global` |
 
-```bash
-bughunter install --agent all
+Use `--target PATH` to choose a project. `--dest PATH` is an override for a single agent only. `--global` explicitly selects personal directories; never combine it with `--dest`. For Windsurf versions with a different global layout specify the documented directory using `--dest`. `--agent all` deduplicates shared destinations, skips Hermes in project mode, and skips unsupported global destinations. It does not attempt to inspect installed applications or automatically activate any skill.
+
+```sh
+bughunter install --agent claude --target . --dry-run
+bughunter install --agent claude --target .
+bughunter doctor --agent claude --target .
+bughunter uninstall --agent claude --target . --dry-run
 ```
 
-This writes into every agent's path below. Project-scoped agents (Kiro,
-Windsurf, the generic pack) install into the **current working directory**
-unless you pass `--target`. Global agents (Claude Code, Codex/OpenCode,
-Antigravity, Hermes) install into your home directory unless you pass `--dest`.
+`--skill` can select a named entry; the default `--profile review` deliberately limits the installation to review/triage/reporting guidance. The existing full reference library is an explicit opt-in and must be reviewed for authorized use and applicable client permissions. No broader testing permission is implied by installation.
 
-Run it from the root of whichever project you want the skills attached to —
-for a global, always-available copy, run `--target` pointed at a folder you
-treat as a permanent workspace.
+## Safe upgrades and removal
 
-## Per-agent instructions
+Re-run the identical install command after updating the package. The installer checks every planned file before writing. It refuses unmanaged collisions, modified managed files and symlinked destinations. A checksum manifest tracks unchanged owned files; `doctor` detects drift and missing files. Uninstall only removes files whose hashes still match the manifest and leaves modified and unrelated files untouched. Empty directories may remain. For an old 1.0 installation without a manifest, use a new destination or manually review and move the old files before installing. Never delete a whole shared skills folder. Concurrent filesystem edits are not supported: close other writers while installing. This mechanism is an integrity aid, not tamper-proof security.
 
-### Kiro
+## Client documentation and verification limits
 
-```bash
-bughunter install --agent kiro --target /path/to/your/project
-```
+- [Agent Skills specification](https://agentskills.io/specification)
+- [Claude Code skills](https://code.claude.com/docs/en/skills)
+- [Kiro skills](https://kiro.dev/docs/skills/)
+- [OpenCode skills](https://opencode.ai/docs/skills/)
+- [Google Antigravity skills](https://antigravity.google/docs/skills/)
+- [Devin/Windsurf compatibility layout](https://docs.devin.ai/desktop/devin-local/customizations)
+- [Hermes skills](https://github.com/NousResearch/hermes-agent/blob/main/apps/docs/content/en/user-guide/features/skills.md)
 
-Writes `<target>/.kiro/steering/<skill>.md` (one per skill, `inclusion: auto`)
-plus `<target>/.kiro/steering/bughunter-catalog.md` (always-on index).
-
-**Verify:** open the project in Kiro and ask something like *"help me hunt
-IDOR on this API"* — Kiro's `disclose_context` mechanism should load
-`hunt-idor.md` automatically because its description matches. You can also
-manually reference a skill with `#hunt-idor` in chat.
-
-### Claude Code
-
-```bash
-bughunter install --agent claude
-```
-
-Writes `~/.claude/skills/<skill>/SKILL.md` — Claude Code's native format, no
-translation needed.
-
-**Verify:** start a new Claude Code session and describe a target/vuln class
-in plain English; the matching skill should auto-load (Claude Code prints
-which skills it loaded).
-
-### Codex CLI / OpenCode
-
-```bash
-bughunter install --agent agents
-```
-
-Writes `~/.agents/skills/<skill>/SKILL.md`, the shared path both Codex CLI
-and OpenCode read. Descriptions over 1024 characters are truncated in this
-copy only, because Codex hard-rejects longer frontmatter — pass
-`--no-truncate` if you don't use Codex and want the full text for OpenCode.
-
-**Verify:** `codex` or `opencode` should list the skills on startup, or load
-one automatically when you describe a matching task.
-
-### Windsurf
-
-```bash
-bughunter install --agent windsurf --target /path/to/your/project
-```
-
-Writes `<target>/.windsurf/rules/<skill>.md` with `trigger: model_decision`
-(Cascade decides when to pull a rule into context based on its description).
-Each file is capped near Windsurf's per-rule character limit; skills that
-would exceed it are trimmed with a pointer back to the full file in this repo.
-
-**Verify:** open Windsurf's Rules panel in the project — you should see 85
-rules listed. Ask Cascade about a vulnerability class and check whether the
-matching rule shows as activated in its context.
-
-### Google Antigravity
-
-```bash
-bughunter install --agent antigravity
-```
-
-Writes `~/.gemini/config/skills/<skill>/SKILL.md`.
-
-**Verify:** same approach as Claude Code — describe a target in plain
-English and check which skill loaded.
-
-### Hermes Agent
-
-```bash
-bughunter install --agent hermes
-```
-
-Writes `~/.hermes/skills/<skill>/SKILL.md`.
-
-**Verify:** `hermes skills` should list the bundle.
-
-### Any other agent
-
-```bash
-bughunter install --agent generic --target /path/to/your/project
-```
-
-Writes `<target>/bughunter-knowledge/skills/<skill>/SKILL.md` plus an
-`INDEX.md`. Point your agent's context/system-prompt/RAG configuration at
-this folder, or paste individual `SKILL.md` files into chat as needed. Any
-agent that reads `AGENTS.md` at a repo root (Codex CLI, Cursor, Jules, Amp,
-Factory, and a growing list of others) will also pick up this repository's
-root `AGENTS.md` with no install step.
-
-## Updating
-
-Re-run the same `bughunter install` command after pulling updates — every
-adapter overwrites its own output cleanly; nothing outside the generated
-skill files is touched.
-
-## Uninstalling
-
-Delete the destination directory the adapter wrote to (listed in the command
-output after every install) — e.g. `rm -rf ~/.claude/skills/hunt-idor` for a
-single skill, or the whole `skills/` subfolder under the agent's path to
-remove everything this project installed. There is no shared state or
-registry to clean up elsewhere.
+For local verification, check that `doctor` passes, start a new client session, and verify the expected skill appears in the client's skills panel or equivalent. Do not assume discovery means execution; do not grant broad auto-approval to unreviewed skills. The CI tests rendered files, data packages, and installer lifecycle, not real agent activation.

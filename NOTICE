@@ -1,21 +1,10 @@
 bughunter-skills — third-party notices
-=======================================
+======================================
 
-This project includes third-party content used under the MIT License, which
-requires the original copyright and permission notice to be preserved:
+This independent distribution adds a Python installer, agent adapters, installation integrity checks, documentation and original security-review guidance. It does not claim authorship of third-party methodology or imply upstream endorsement.
 
-  MIT License
-  Copyright (c) 2026 the original content authors
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions: the above
-  copyright notice and this permission notice shall be included in all copies
-  or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS",
-  WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
+The existing 85 skill files and related workflow/reference content include material from Claude-BugHunter by Sachin Sharma (copyright 2026), under CC BY 4.0 for documentation and skill content, and MIT for code, subject to separately identified third-party materials. The comparison snapshot is https://github.com/elementalsouls/Claude-BugHunter/tree/9b7fc8dcf599a48f5f986971fdc62146a7f5a431. See https://creativecommons.org/licenses/by/4.0/ and the supplied LICENSE-CONTENT. Upstream attribution details: https://github.com/elementalsouls/Claude-BugHunter/blob/9b7fc8dcf599a48f5f986971fdc62146a7f5a431/docs/credits.md.
 
-bughunter-skills is maintained independently. The installer CLI and per-agent
-adapters in `bughunter/`, and this documentation set, are original work
-written for this project.
+Changes include repackaging, installer-specific metadata normalization, and a standard authorized-review safety preface on installed copies. Original and vendored code and assets retain their respective license notices; see docs/PROVENANCE.md. No change to the upstream repository is made.
+
+Original work in bughunter/ and the original authorized-review-plan skill is MIT-licensed. Third-party material is not relicensed as MIT. See LICENSE, LICENSE-CONTENT, and the skill-level and asset notices. This is not a complete legal clearance for third-party reports or images; review underlying rights before further reuse.

@@ -1,22 +1,15 @@
 # Changelog
 
-## 1.0.0 — initial release
+## 1.1.0 — Reliability and trust
 
-- 85-skill bug-hunting knowledge base (`skills/`), 16 workflow references
-  (`commands/`), and disclosed-report reference material
-  (`docs/disclosed-reports/`) covering web/API vulnerability classes,
-  enterprise platform attack chains, recon/OSINT, and reporting discipline.
-- A stdlib-only, cross-platform Python installer (`bughunter` CLI) — one
-  tool, no bash/PowerShell script pair.
-- Adapters generating native formats for Kiro (`.kiro/steering/`),
-  Claude Code (`~/.claude/skills/`), Codex CLI + OpenCode
-  (`~/.agents/skills/`), Windsurf (`.windsurf/rules/`), Google Antigravity
-  (`~/.gemini/config/skills/`), and Hermes Agent (`~/.hermes/skills/`) from
-  the single canonical `skills/` source.
-- A generic adapter + root `AGENTS.md` for any other agent, following the
-  open AGENTS.md convention.
-- A quality/safety lint gate (`bughunter lint`) — frontmatter structure
-  checks, client-identifier denylist, real-secret scan.
-- A test suite (`tests/`) covering skill discovery and every adapter.
-- CI (GitHub Actions) running lint, tests, and a live install smoke test
-  across Ubuntu and Windows on every push.
+- Project-local, review-first default; explicit global/selected installation.
+- Dry-run, non-destructive file collision checks, managed SHA-256 manifests, `doctor`, and safe uninstall preserving modified/unmanaged files.
+- Native skill folders, standards-oriented YAML metadata, supporting resources and provenance notices.
+- Original `authorized-review-plan` skill and searchable catalog output.
+- Wheel data packaging and expanded lifecycle/schema tests; clear distinction between file-level compatibility and actual agent activation.
+- Restored and clarified attribution, content/code license split and upstream provenance.
+- Breaking: 1.0 legacy/unmanaged destinations are not automatically overwritten or adopted. Kiro and Windsurf use skill directories rather than steering/rules copies. Python 3.10+.
+
+## 1.0.0 — Initial multi-agent installer
+
+Existing skills and an independent per-agent installation CLI.
